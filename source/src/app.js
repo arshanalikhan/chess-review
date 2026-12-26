@@ -156,6 +156,7 @@ const FULL_ID = '19-full';
 const onPC = !/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent) && !(/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
 const canFull = !!FULL && onPC;
 const engineNow = () => canFull && store.get('full', false) ? FULL_ID : LIGHT;
+const curveOf = () => S.lines ? S.eng : engineNow(); // the engine behind the scores on show
 
 async function lightBytes(tell) {
   if (lightData) return lightData;
@@ -317,7 +318,7 @@ function drawBoard() {
   $('arrows').innerHTML = arrow;
 
   const L = S.side ? null : (S.lines || S.partial || [])[S.ply], score = L && L[0];
-  const c = new Chess(fen), w = S.side ? sideWin() : c.isCheckmate() ? (c.turn() === 'w' ? 0 : 100) : c.isGameOver() ? 50 : score ? lineWin(score) : null;
+  const c = new Chess(fen), w = S.side ? sideWin() : c.isCheckmate() ? (c.turn() === 'w' ? 0 : 100) : c.isGameOver() ? 50 : score ? lineWin(score, curveOf()) : null;
   $('bar').classList.toggle('flip', S.flip); $('bar').firstElementChild.style.height = (w ?? 50) + '%';
   const t = $('bar').lastElementChild, white = (w ?? 50) >= 50;
   t.textContent = c.isCheckmate() ? '#' : S.side || !score ? '' : scoreText(score).replace(/^[+-]/, ''); t.style.color = white ? '#10181b' : '#fff';
@@ -373,7 +374,7 @@ window.appBack = () => {
 /* ---------- graph ---------- */
 function drawGraph(hover) {
   const el = $('graph'), W = el.clientWidth || 300, H = 96, n = S.g.moves.length, src = S.lines || S.partial || [], x = i => n ? i / n * W : 0;
-  const pts = []; S.g.fens.forEach((_, i) => { if (src[i] && src[i].length || S.lines && i === n) pts.push([x(i), H - posWin(S.g, i, src) / 100 * H]); });
+  const pts = []; S.g.fens.forEach((_, i) => { if (src[i] && src[i].length || S.lines && i === n) pts.push([x(i), H - posWin(S.g, i, src, curveOf()) / 100 * H]); });
   const cur = x(hover ?? S.ply), dots = S.out && !hover ? S.out.key : S.out ? S.out.key : [];
   el.setAttribute('viewBox', `0 0 ${W} ${H}`);
   el.innerHTML = (pts.length ? `<path fill="#f2f6f4" d="M${pts[0][0]} ${H}${pts.map(p => 'L' + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('')}L${pts[pts.length - 1][0]} ${H}Z"/>` : '') +
@@ -418,12 +419,12 @@ $('coach').addEventListener('click', e => {
   if (a === 'show') { const k = S.retry + 1; go(k); }
   if (a === 'best' || a === 'reply') {
     const r = S.out.moves[i], from = a === 'best' ? S.g.fens[i] : S.g.fens[i + 1], src = a === 'best' ? r.best : r.next;
-    S.side = { act: a, fen: from, k: +b.dataset.k, line: playLine(from, src.pv, 7), title: a === 'best' ? 'The better line' : 'What follows', win: lineWin(src) }; draw(true);
+    S.side = { act: a, fen: from, k: +b.dataset.k, line: playLine(from, src.pv, 7), title: a === 'best' ? 'The better line' : 'What follows', win: lineWin(src, S.eng) }; draw(true);
   }
 });
 async function attempt(m) {
   const i = S.retry, g = S.g, r = S.out.moves[i], uci = m.from + m.to + (m.promotion || ''), s = m.color === 'w' ? 1 : -1, own = w => s > 0 ? w : 100 - w;
-  const good = () => { S.retry = null; S.side = { act: 'best', fen: g.fens[i], k: 0, line: playLine(g.fens[i], [uci], 1), title: 'Yes, ' + m.san + ' is right', win: r.best && lineWin(r.best) }; S.ply = i + 1; draw(); };
+  const good = () => { S.retry = null; S.side = { act: 'best', fen: g.fens[i], k: 0, line: playLine(g.fens[i], [uci], 1), title: 'Yes, ' + m.san + ' is right', win: r.best && lineWin(r.best, S.eng) }; S.ply = i + 1; draw(); };
   if (r.best.pv[0] === uci) return good();
   if (uci === g.moves[i].uci) { S.said = m.san + ' is what was played. Look for something else.'; return draw(); }
   if (S.busy) { S.said = 'The engine is busy with a review. Try again when it finishes.'; return draw(); }
@@ -431,7 +432,7 @@ async function attempt(m) {
   try {
     const en = await engines(tell, engineNow()); $('prog').hidden = true;
     const c = new Chess(g.fens[i]); c.move(m);
-    const w = c.isCheckmate() ? 100 : c.isGameOver() ? 50 : own(lineWin((await en[0].look(c.fen(), 300000))[0]));
+    const w = c.isCheckmate() ? 100 : c.isGameOver() ? 50 : own(lineWin((await en[0].look(c.fen(), 300000))[0], S.eng));
     S.trying = null; if (S.g !== g || S.retry !== i) return;
     const loss = r.before - w;
     if (loss <= 5) { r.best.pv[0] === uci || (S.said = ''); S.retry = null; S.side = { act: '', fen: g.fens[i], k: 0, line: playLine(g.fens[i], [uci], 1), title: m.san + ' works too' + (loss > 2 ? ', though ' + r.bestSan + ' is a bit stronger' : ''), win: s > 0 ? w : 100 - w }; S.ply = i + 1; return draw(); }
@@ -444,7 +445,7 @@ function drawReport() {
   if (g.blank) { box.innerHTML = ''; return; }
   const lv = store.get('nodes', 500000), again = `<div class="run" style="margin-top:16px"><select id="level" aria-label="How hard the engine looks">${Object.entries(LEVELS).map(([v, t]) => `<option value="${v}"${+v === lv ? ' selected' : ''}>${t} check</option>`).join('')}</select><button id="again"${S.busy ? ' disabled' : ''}>${o ? 'Review again' : 'Review this game'}</button>${g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">See it on chess.com</a>` : ''}</div>
     ${o ? `<p class="by">Reviewed with ${ENGINES[S.eng].name}, ${ENGINES[S.eng].kind}.</p>` : ''}
-    ${canFull ? `<label class="full"><input type="checkbox" id="full"${engineNow() === FULL_ID ? ' checked' : ''}${loading ? ' disabled' : ''}><span><b>Full strength</b><br>Uses the full Stockfish 19. Stronger and a bit stricter, but slower. It needs a ${mb(FULL.size)} MB file, once.</span></label>` : ''}`;
+    ${canFull ? `<label class="full"><input type="checkbox" id="full"${engineNow() === FULL_ID ? ' checked' : ''}${loading ? ' disabled' : ''}><span><b>Full strength</b><br>Uses the full Stockfish 19. Stronger and a bit closer to chess.com, but slower. It needs a ${mb(FULL.size)} MB file, once.</span></label>` : ''}`;
   const m = mine(g), order = m === 'b' ? ['b', 'w'] : ['w', 'b'], name = c => c === m ? 'You' : g[c === 'w' ? 'white' : 'black'].name;
   const moves = `<h2 style="margin-top:20px">Moves</h2><div id="moves">${g.moves.map((mv, i) => (mv.color === 'w' || !i ? `<span>${parseInt(num(i))}</span>` + (mv.color === 'b' ? '<span></span>' : '') : '') + `<button data-p="${i + 1}">${o ? mark(o.moves[i].label) : ''}${esc(mv.san)}</button>`).join('')}</div>`;
   if (!o) { box.innerHTML = moves + again; return wire(); }

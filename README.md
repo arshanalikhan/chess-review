@@ -18,11 +18,11 @@ A link ending in `#your-username` opens that player's games straight away. On a 
 
 ## How close is it to chess.com?
 
-Close, not the same. Labels use the cut-offs chess.com has published for how much winning chance a move gives away. The winning chance curve is the one lichess publishes. The accuracy scale was fitted to accuracies chess.com gave for 8 real games. chess.com can review with a different engine, so some moves and scores will differ.
+Close, not the same. Labels use the cut-offs chess.com has published for how much winning chance a move gives away. The light engine uses the winning chance curve lichess publishes, and the full engine a gentler one that matched chess.com better. The accuracy scale was fitted to accuracies chess.com gave for 8 real games. chess.com can review with a different engine, so some moves and scores will differ.
 
 ## Full strength
 
-On a PC, the **Full strength** switch under the review uses the full Stockfish 19 instead of the light one. It downloads about 95 MB the first time and stays in your browser after that. It is stronger and a bit stricter, but slower, and it wants a PC with 8 GB of memory or more. Phones always use the light engine.
+On a PC, the **Full strength** switch under the review uses the full Stockfish 19 instead of the light one. It downloads about 95 MB the first time and stays in your browser after that. It is stronger and a bit closer to chess.com, but slower, and it wants a PC with 8 GB of memory or more. Phones always use the light engine.
 
 ## Privacy
 

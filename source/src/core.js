@@ -11,10 +11,13 @@ const LABELS = {
   miss: { name: 'Miss', mark: '×' }, blunder: { name: 'Blunder', mark: '??' }
 };
 // Engines the page knows. Files are in engines/ID.js and engines/ID.wasm; reviews remember which one made them.
+// curve: how fast winning chances grow with the score. The light engine uses the curve lichess publishes. The full engine
+// gives bigger scores for the same slip, and a gentler curve brought both its labels and its accuracy closer to chess.com's.
+// scale: see accuracy().
 const LIGHT = '19-lite';
 const ENGINES = {
-  '19-lite': { name: 'Stockfish 19', kind: 'light', scale: 2.2 },
-  '19-full': { name: 'Stockfish 19', kind: 'full strength', scale: 2.03 }
+  '19-lite': { name: 'Stockfish 19', kind: 'light', curve: 0.00368208, scale: 2.2 },
+  '19-full': { name: 'Stockfish 19', kind: 'full strength', curve: 0.0027, scale: 2.14 }
 };
 const BAD = ['inaccuracy', 'mistake', 'miss', 'blunder'];
 
@@ -192,11 +195,11 @@ async function analyseGame(g, engines, nodes, tick, cancelled) {
 
 /* ---------- judging ---------- */
 
-// Chance to win, 0 to 100, for White. The curve lichess publishes, fitted on real games.
-const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1500, Math.min(1500, cp)))) - 1);
-const lineWin = l => l.mate !== undefined ? (l.mate > 0 ? 100 : 0) : winPct(l.cp);
-function posWin(g, i, lines) {
-  if (lines[i] && lines[i].length) return lineWin(lines[i][0]);
+// Chance to win, 0 to 100, for White
+const winPct = (cp, engine = LIGHT) => 50 + 50 * (2 / (1 + Math.exp(-ENGINES[engine].curve * Math.max(-1500, Math.min(1500, cp)))) - 1);
+const lineWin = (l, engine) => l.mate !== undefined ? (l.mate > 0 ? 100 : 0) : winPct(l.cp, engine);
+function posWin(g, i, lines, engine) {
+  if (lines[i] && lines[i].length) return lineWin(lines[i][0], engine);
   const c = new Chess(g.fens[i]);
   return c.isCheckmate() ? (c.turn() === 'w' ? 0 : 100) : 50;
 }
@@ -299,7 +302,7 @@ function pointOf(fen, x) {
 // lines: engine lines per position. me: 'w' | 'b' | '' (whose review this is). engine: who made the lines
 function judge(g, lines, me, engine = LIGHT) {
   const { scale } = ENGINES[engine];
-  const op = openingOf(g), res = [], win = g.fens.map((_, i) => posWin(g, i, lines));
+  const op = openingOf(g), res = [], win = g.fens.map((_, i) => posWin(g, i, lines, engine));
   for (let i = 0; i < g.moves.length; i++) {
     const mv = g.moves[i], s = mv.color === 'w' ? 1 : -1, L = lines[i] || [], best = L[0], second = L[1];
     const own = w => s > 0 ? w : 100 - w;
@@ -326,14 +329,14 @@ function judge(g, lines, me, engine = LIGHT) {
 
     if (r.label === 'best' || r.label === 'excellent') {
       const mateNow = /#$/.test(mv.san), recapture = prevMv && prevMv.captured && prevMv.to === mv.to;
-      const alt = second ? own(lineWin(second)) : 100;
+      const alt = second ? own(lineWin(second, engine)) : 100;
       if (legal > 1 && !mateNow && after >= 50 && alt < 97) {
         const sac = isSacrifice(g.fens[i], mv, g.fens[i + 1]);
         if (sac) { r.label = 'brilliant'; r.sac = sac; }
       }
-      if (r.label === 'best' && legal > 2 && !mateNow && !recapture && second && before - alt >= 10 && before >= 45) {
-        // picking up a piece that was simply left hanging is good, not great. A pawn is never the whole point of such a move.
-        const free = mv.captured && mv.captured !== 'p' && (() => { const k = new Chess(g.fens[i]); return !k.attackers(mv.to, other(mv.color)).length || VAL[mv.captured] > VAL[mv.piece]; })();
+      if (r.label === 'best' && legal > 1 && !mateNow && !recapture && second && before - alt >= 10 && before >= 45) {
+        // picking up a piece the opponent has just left hanging is good, not great. A pawn is never the whole point of such a move.
+        const free = prev && prev.loss > 5 && mv.captured && mv.captured !== 'p' && (() => { const k = new Chess(g.fens[i]); return !k.attackers(mv.to, other(mv.color)).length || VAL[mv.captured] > VAL[mv.piece]; })();
         if (!free) r.label = 'great';
       }
     }
