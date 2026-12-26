@@ -221,7 +221,7 @@ async function engines(tell, id) {
   const d = id === LIGHT ? await lightBytes(tell) : await fullBytes(tell), spare = Math.max(1, (navigator.hardwareConcurrency || 2) - 1);
   // the full engine needs about half a gigabyte a copy
   const most = id === FULL_ID ? (navigator.deviceMemory && navigator.deviceMemory < 8 ? 1 : 2) : matchMedia('(max-width:680px)').matches ? 2 : 4;
-  tell('Starting the engine', 1);
+  tell('Starting the engine', 0);
   pool = { id, list: await Promise.all(Array.from({ length: Math.min(most, spare) }, () => new Engine(d.src, d.module).start())) };
   return pool.list;
 }
