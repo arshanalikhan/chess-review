@@ -124,3 +124,17 @@ textarea{height:130px;resize:vertical}
 .by{color:var(--soft);font-size:14px;margin-top:10px}
 .full{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .full input{width:22px;height:22px;min-height:0;flex:none;margin:2px 0 0;accent-color:var(--accent)}
+
+/* openings */
+#learnDlg{width:min(980px,calc(100vw - 16px));max-height:94vh}
+.lside{margin-top:18px}.lesson{border:1px solid var(--line);border-radius:10px;margin-top:8px;padding:0 14px}.lesson[open]{padding-bottom:12px}
+.lesson summary{cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:10px 0;list-style:none}.lesson summary::-webkit-details-marker{display:none}
+.lesson summary small,.rec{color:var(--soft);font-size:14px}.lesson summary span{font-variant-numeric:tabular-nums;color:var(--soft)}.rec{margin-top:6px}
+.lgrid{display:grid;gap:16px}@media(min-width:760px){.lgrid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}}
+.lboard{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:5px;overflow:hidden;width:100%;max-width:min(100%,72vh);margin-inline:auto;touch-action:manipulation}
+.lboard button{all:unset;position:relative;background:var(--sq1);min-width:0;min-height:0;cursor:pointer;aspect-ratio:1}.lboard button.d{background:var(--sq2)}
+.lboard img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lboard .last{box-shadow:inset 0 0 0 99px #dcae2a80}.lboard .sel,.lboard .hint{box-shadow:inset 0 0 0 99px color-mix(in srgb,var(--accent) 65%,transparent)}
+.lboard .dot::after{content:'';position:absolute;inset:36%;border-radius:50%;background:#10262d;opacity:.5}.lboard button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;z-index:1}
+.lback{margin-bottom:10px}.lnote{background:var(--panel);border-radius:10px;padding:12px 14px;margin-top:10px;min-height:104px}.lnote p{margin-top:4px}
+.lmoves{margin-top:12px;color:var(--soft);line-height:1.8}.lmoves b{font-weight:500;color:var(--ink);padding:2px 4px;border-radius:4px}.lmoves b.on{background:var(--accent);color:var(--on-accent)}

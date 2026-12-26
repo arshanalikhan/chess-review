@@ -13,12 +13,13 @@ You get:
 - a graph of the winning chances, and the key moments
 - a short plain explanation of each mistake, with the better line to step through
 - a "Try it yourself" button on mistakes
+- an **Openings** section: 40 short lines for White and Black, with notes, that you can then practice from memory
 
 A link ending in `#your-username` opens that player's games straight away. On a phone, use "Add to Home screen" to install it.
 
 ## How close is it to chess.com?
 
-Close, not the same. Labels use the cut-offs chess.com has published for how much winning chance a move gives away. The light engine uses the winning chance curve lichess publishes, and the full engine a gentler one that matched chess.com better. The accuracy scale was fitted to accuracies chess.com gave for 8 real games. chess.com can review with a different engine, so some moves and scores will differ.
+Close, not the same. Label cut-offs were fitted to 49 labels from chess.com's review of two real games between players rated about 750 to 800. On those same games, the light engine agrees on 35 of 49 labels and the full engine on 40, so expect less on other games. For accuracy, the light engine uses the winning chance curve lichess publishes, and the full engine a gentler one. The accuracy scale was fitted to accuracies chess.com gave for 8 real games. chess.com can review with a different engine, so some moves and scores will differ.
 
 ## Full strength
 

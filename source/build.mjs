@@ -37,6 +37,10 @@ ${safe(chess)}
 <script>
 ${safe(R('src/core.js'))}
 ${safe(R('src/app.js'))}
+</script>
+<script>
+${safe(R('src/lessons.js'))}
+${safe(R('src/learn.js'))}
 </script></body></html>`};
 for(const [k,f] of [['site','site/index.html'],...(own?[['page','page/index.html'],['file','Chess game review.html'],['app','app/index.html']]:[])]){fs.mkdirSync(out+'/'+f.replace(/[^/]*$/,''),{recursive:true});fs.writeFileSync(out+'/'+f,page(k));if(k!=='file')fs.writeFileSync(out+'/'+f.replace('index.html','engine.json'),engine);console.log(f,(fs.statSync(out+'/'+f).size/1e6).toFixed(2)+' MB')}
 for(const f of fs.readdirSync('site'))fs.copyFileSync('site/'+f,out+'/site/'+f);

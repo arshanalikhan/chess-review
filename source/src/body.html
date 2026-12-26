@@ -1,6 +1,7 @@
 <header><div>
   <h1>Chess game review</h1>
   <form id="userForm"><input id="user" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="chess.com username" placeholder="chess.com username"><button class="main" id="load">Load games</button></form>
+  <button id="openLearn">Openings</button>
   <button id="openGames">My games</button>
   <button id="openPaste">Add a game</button>
 </div></header>
@@ -30,7 +31,8 @@
     <div id="summary"></div>
   </section>
 </main>
-<footer><p id="foot">Labels use chess.com’s published cut-offs for how much winning chance a move gives away. Accuracy is tuned to numbers chess.com itself published for real games. chess.com can review with a different engine, so expect results close to its own, not the same. Engine: <a href="https://github.com/nmrugg/stockfish.js">{{ENGINE}}</a> (GPL v3), running in your browser. Rules: <a href="https://github.com/jhlywa/chess.js">chess.js</a>. Opening names: <a href="https://github.com/lichess-org/chess-openings">lichess</a>. Pieces: Colin M.L. Burnett (CC BY-SA 3.0). Not connected to chess.com.</p></footer>
+<footer><p id="foot">Labels use a win-chance curve and cut-offs fitted to chess.com’s own review of two real games, so they suit players rated around 800 best. Accuracy is tuned to numbers chess.com itself published for real games. chess.com can review with a different engine, so expect results close to its own, not the same. Engine: <a href="https://github.com/nmrugg/stockfish.js">{{ENGINE}}</a> (GPL v3), running in your browser. Rules: <a href="https://github.com/jhlywa/chess.js">chess.js</a>. Opening names: <a href="https://github.com/lichess-org/chess-openings">lichess</a>. Pieces: Colin M.L. Burnett (CC BY-SA 3.0). Not connected to chess.com.</p></footer>
+<dialog id="learnDlg" aria-labelledby="learnH"><div class="head"><h2 id="learnH">Openings</h2><button id="closeLearn">Close</button></div><div id="learnBody"></div></dialog>
 <dialog id="gamesDlg" aria-label="Your games"></dialog>
 <dialog id="pasteDlg" aria-labelledby="pasteH">
   <div class="head"><h2 id="pasteH">Add a game</h2><button id="closePaste">Close</button></div>

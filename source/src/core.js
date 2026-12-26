@@ -128,7 +128,7 @@ function openingOf(g) {
   for (let i = 1; i < g.fens.length && i < 40; i++) {
     const n = BOOK.get(posKey(g.fens[i]));
     if (n === undefined) { leaving = true; continue; }
-    if (!leaving) bookPlies = i;
+    if (!leaving || i - bookPlies <= 3) { bookPlies = i; leaving = false; } // a different move order can step out of the table and back in
     if (n >= 0) [eco, name] = BOOK_NAMES[n].split('\t');
   }
   if (g.startFen) bookPlies = 0;
@@ -196,6 +196,11 @@ async function analyseGame(g, engines, nodes, tick, cancelled) {
 /* ---------- judging ---------- */
 
 // Chance to win, 0 to 100, for White
+// Labels use a flatter curve and their own cut-offs, fitted to 49 labels read from chess.com's review of two real games
+// between players rated about 750 to 800, so they fit that level best. Accuracy and the graph keep each engine's own curve.
+const LABEL_CURVE = 0.002, CUT = { excellent: 1.4, good: 3.3, inaccuracy: 5, mistake: 28 }, GREAT_GAP = 4.5;
+const lineCp = l => l.mate !== undefined ? (l.mate > 0 ? 1500 : -1500) : Math.max(-1500, Math.min(1500, l.cp));
+const labelWin = cp => 100 / (1 + Math.exp(-LABEL_CURVE * cp));
 const winPct = (cp, engine = LIGHT) => 50 + 50 * (2 / (1 + Math.exp(-ENGINES[engine].curve * Math.max(-1500, Math.min(1500, cp)))) - 1);
 const lineWin = (l, engine) => l.mate !== undefined ? (l.mate > 0 ? 100 : 0) : winPct(l.cp, engine);
 function posWin(g, i, lines, engine) {
@@ -309,6 +314,8 @@ function judge(g, lines, me, engine = LIGHT) {
     const before = own(win[i]), after = own(win[i + 1]);
     const isBest = !best || best.pv[0] === mv.uci || (second && second.pv[0] === mv.uci && second.cp !== undefined && second.cp === best.cp);
     const loss = isBest ? 0 : Math.max(0, before - after);
+    const nextLine = (lines[i + 1] || [])[0], labelBefore = best ? labelWin(s * lineCp(best)) : before, labelAfter = nextLine ? labelWin(s * lineCp(nextLine)) : after;
+    const slip = isBest ? 0 : Math.max(0, labelBefore - labelAfter);
     const prev = res[i - 1], prevMv = g.moves[i - 1];
     const c = new Chess(g.fens[i]), legal = c.moves().length;
     const r = { i, loss, before, after, isBest, best, second, next: (lines[i + 1] || [])[0], tag: '' };
@@ -317,11 +324,13 @@ function judge(g, lines, me, engine = LIGHT) {
 
     if (i < op.bookPlies) r.label = 'book';
     else if (isBest) r.label = 'best';
-    else if (loss <= 2) r.label = 'excellent';
-    else if (loss <= 5) r.label = 'good';
-    else if (loss <= 10) r.label = 'inaccuracy';
-    else if (loss <= 20) r.label = 'mistake';
+    else if (slip <= CUT.excellent) r.label = 'excellent';
+    else if (slip <= CUT.good) r.label = 'good';
+    else if (slip <= CUT.inaccuracy) r.label = 'inaccuracy';
+    else if (slip <= CUT.mistake) r.label = 'mistake';
     else r.label = 'blunder';
+    // still completely winning: giving a little back is not marked as an error
+    if (['inaccuracy', 'mistake'].includes(r.label) && slip <= 2 * CUT.inaccuracy && labelAfter >= 75) r.label = 'good';
 
     // a chance the opponent just handed over, not taken, without the game being thrown away
     if (['mistake', 'blunder'].includes(r.label) && prev && prev.loss >= 10 && after >= 40) r.label = 'miss';
@@ -334,11 +343,8 @@ function judge(g, lines, me, engine = LIGHT) {
         const sac = isSacrifice(g.fens[i], mv, g.fens[i + 1]);
         if (sac) { r.label = 'brilliant'; r.sac = sac; }
       }
-      if (r.label === 'best' && legal > 1 && !mateNow && !recapture && second && before - alt >= 10 && before >= 45) {
-        // picking up a piece the opponent has just left hanging is good, not great. A pawn is never the whole point of such a move.
-        const free = prev && prev.loss > 5 && mv.captured && mv.captured !== 'p' && (() => { const k = new Chess(g.fens[i]); return !k.attackers(mv.to, other(mv.color)).length || VAL[mv.captured] > VAL[mv.piece]; })();
-        if (!free) r.label = 'great';
-      }
+      // the one good move: clearly ahead of the second choice, and not just taking back
+      if (r.label === 'best' && legal > 1 && !mateNow && !recapture && second && labelBefore >= 35 && labelBefore - labelWin(s * lineCp(second)) >= GREAT_GAP) r.label = 'great';
     }
     // accuracy of one move, from how much winning chance it gave away (lichess's published formula)
     r.acc = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
