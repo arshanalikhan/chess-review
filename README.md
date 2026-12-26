@@ -18,7 +18,11 @@ A link ending in `#your-username` opens that player's games straight away. On a 
 
 ## How close is it to chess.com?
 
-Close, not the same. Labels use the cut-offs chess.com has published for how much winning chance a move gives away. The winning chance curve is the one lichess publishes. The accuracy scale was fitted to 16 accuracies chess.com gave for 8 real games, with an average gap of about 3.4 points. chess.com can review with a different engine, so some moves will differ.
+Close, not the same. Labels use the cut-offs chess.com has published for how much winning chance a move gives away. The winning chance curve is the one lichess publishes. The accuracy scale was fitted to accuracies chess.com gave for 8 real games. chess.com can review with a different engine, so some moves and scores will differ.
+
+## Full strength
+
+On a PC, the **Full strength** switch under the review uses the full Stockfish 19 instead of the light one. It downloads about 95 MB the first time and stays in your browser after that. It is stronger and a bit stricter, but slower, and it wants a PC with 8 GB of memory or more. Phones always use the light engine.
 
 ## Privacy
 
@@ -37,7 +41,7 @@ The site comes out in `source/dist/site`. Copy those files over the ones in this
 
 ## Licences and credits
 
-- **Stockfish 19**, the engine, by the Stockfish developers, under the [GNU GPL v3](licences/GPL-3.0-stockfish.txt). It is used unchanged, as the lite single-threaded build from [stockfish.js 19.0.2](https://www.npmjs.com/package/stockfish/v/19.0.2) by Nathan Rugg and Chess.com, LLC. Source: [stockfish.js](https://github.com/nmrugg/stockfish.js) and [Stockfish 19](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19). Network by Chris Bao.
+- **Stockfish 19**, the engine, by the Stockfish developers, under the [GNU GPL v3](licences/GPL-3.0-stockfish.txt). It is used unchanged, as the lite and full single-threaded builds from [stockfish.js 19.0.2](https://www.npmjs.com/package/stockfish/v/19.0.2) by Nathan Rugg and Chess.com, LLC. Source: [stockfish.js](https://github.com/nmrugg/stockfish.js) and [Stockfish 19](https://github.com/official-stockfish/Stockfish/releases/tag/sf_19). The light engine's network is by Chris Bao. The full engine is split into the four files in `engine-full`; joined in order they are `stockfish-19-single.wasm`.
 - **chess.js 1.4.0**, the rules of chess, by Jeff Hlywa, under the [BSD 2-Clause licence](licences/BSD-2-Clause-chess.js.txt). Source: [chess.js](https://github.com/jhlywa/chess.js).
 - **Opening names** from [lichess chess-openings](https://github.com/lichess-org/chess-openings), CC0.
 - **Pieces** by Colin M.L. Burnett, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).

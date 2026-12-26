@@ -7,9 +7,11 @@ const has=f=>fs.existsSync(f), own=has('src/mine.json'), {user,games}=own?JSON.p
 // To swap the engine: put ID.js and ID.wasm (a single-threaded build) in engines/, set LIGHT and ENGINES in src/core.js, redo src/reviews.json with pre.mjs.
 const LIGHT=/const LIGHT = '([^']+)'/.exec(R('src/core.js'))[1], NAME=new RegExp(`'${LIGHT}': \\{ name: '([^']+)'`).exec(R('src/core.js'))[1];
 const engine=JSON.stringify([{src:R(`engines/${LIGHT}.js`),wasm:fs.readFileSync(`engines/${LIGHT}.wasm`).toString('base64')}]);
-// The full engine: raw parts beside the page (site, private page), or a file the person picks (one-file copy). Not in the Android app.
-const FID='19-full', fw=has(`engines/${FID}.wasm`)?fs.readFileSync(`engines/${FID}.wasm`):Buffer.alloc(0), PART=24<<20, parts=Math.ceil(fw.length/PART);
-const full=kind=>kind==='app'||!fw.length?null:{src:R(`engines/${FID}.js`),size:fw.length,sha:createHash('sha256').update(fw).digest('hex'),parts:kind==='file'?0:parts};
+// The full engine, for PCs only: raw parts beside the page. The one-file copy fetches them from the live site. Not in the Android app.
+const FID='19-full', LIVE_SITE='https://arshanalikhan.github.io/chess-review/', PART=24<<20;
+const partsIn=has('../engine-full')?fs.readdirSync('../engine-full').sort((a,b)=>parseInt(a)-parseInt(b)).map(f=>fs.readFileSync('../engine-full/'+f)):[];
+const fw=has(`engines/${FID}.wasm`)?fs.readFileSync(`engines/${FID}.wasm`):Buffer.concat(partsIn), parts=Math.ceil(fw.length/PART);
+const full=kind=>kind==='app'||!fw.length?null:{src:R(`engines/${FID}.js`),size:fw.length,sha:createHash('sha256').update(fw).digest('hex'),parts,from:(kind==='file'?LIVE_SITE:'')+'engine-full/'};
 const safe=s=>s.replace(/<\/(script)/gi,'<\\/$1').replace(/<!--/g,'<\\!--');
 const data=`const DATA=${JSON.stringify({user,engine:LIGHT,games,reviews,book:JSON.parse(R('src/book.json'))}).replace(/</g,'\\u003c')};`;
 const blank=`const DATA=${JSON.stringify({user:'',games:[],engine:LIGHT,reviews:{},book:JSON.parse(R('src/book.json'))}).replace(/</g,'\\u003c')};`;

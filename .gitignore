@@ -3,5 +3,5 @@ node_modules/
 src/mine.json
 src/reviews.json
 src/private-head.html
-engines/19-full.*
 *.jks
+source/engines/19-full.wasm

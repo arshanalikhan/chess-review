@@ -28,6 +28,7 @@ const outcome = g => { const m = mine(g); return g.result === '1/2-1/2' ? 'D' : 
 function addGames(list, keep) {
   const have = new Set(S.games.map(g => g.id)), fresh = [];
   for (const g of list) if (!have.has(g.id)) { have.add(g.id); S.games.push(g); fresh.push(g); }
+    else { const old = S.games.find(x => x.id === g.id); if (g.theirs) old.theirs = g.theirs; if (g.clk && g.clk.length) old.clk = g.clk; } // chess.com's own numbers change when a game is reviewed again there
   S.games.sort((a, b) => (b.end || 0) - (a.end || 0));
   if (keep && fresh.length) {
     const old = store.get('added', []);
@@ -197,7 +198,7 @@ async function downloadFull(tell, signal) {
   for (let i = 0; i < FULL.parts; i++) {
     const key = 'part' + i, had = await shelf.get(key); // finished parts survive a stopped download
     if (had) { bufs.push(had); n += had.size; tell('Downloading the full engine, ' + mb(n) + ' of ' + mb(FULL.size) + ' MB', n / FULL.size); continue; }
-    const r = await fetch('engine-full/' + i + '.bin', { signal }); if (!r.ok) throw new Error('The full engine did not download. Try again in a moment.');
+    const r = await fetch(FULL.from + i + '.bin', { signal }); if (!r.ok) throw new Error('The full engine did not download. Try again in a moment.');
     const rd = r.body.getReader(), got = [];
     for (;;) { const { done, value } = await rd.read(); if (done) break; got.push(value); n += value.length; tell('Downloading the full engine, ' + mb(n) + ' of ' + mb(FULL.size) + ' MB', n / FULL.size); }
     const b = new Blob(got); bufs.push(b); await shelf.put(key, b);
@@ -229,10 +230,9 @@ async function switchFull(on) {
   note('');
   if (!on) { store.set('full', false); closePool(); return drawReport(); }
   if (!await fullKept() && !fullOnce) {
-    if (!FULL.parts) { drawReport(); $('fullMsg').hidden = true; return $('fullDlg').showModal(); }
     loading = new AbortController();
     try { await downloadFull(tell, loading.signal); }
-    catch (e) { if (e.name !== 'AbortError') note(e instanceof TypeError ? 'The full engine did not download. Check your connection and switch it on again; it carries on from where it stopped.' : e.message); $('prog').hidden = true; return drawReport(); }
+    catch (e) { loading = null; if (e.name !== 'AbortError') note(e instanceof TypeError ? 'The full engine did not download. Check your connection and switch it on again; it carries on from where it stopped.' : e.message); $('prog').hidden = true; return drawReport(); }
     finally { loading = null; }
   }
   fullReady();
@@ -241,17 +241,6 @@ function fullReady() {
   store.set('full', true); $('prog').hidden = true; if (fullOnce) note('This browser can’t keep the full engine, so it will be needed again next time.');
   if (S.g && !S.g.blank && S.eng !== FULL_ID) run(); else drawReport();
 }
-$('fullFile').onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  const say = t => { $('fullMsg').textContent = t; $('fullMsg').hidden = false; };
-  if (f.size !== FULL.size) { e.target.value = ''; return say('That isn’t the full engine file. It should be about ' + mb(FULL.size) + ' MB.'); }
-  say('Checking the file…');
-  const buf = await f.arrayBuffer(); e.target.value = '';
-  if (!await rightFile(buf)) return say('That file is damaged or a different version. Download it again.');
-  if (!await keepFull(buf)) fullOnce = buf;
-  $('fullDlg').close(); fullReady();
-};
-$('closeFull').onclick = () => $('fullDlg').close();
 
 function tell(t, part) { $('prog').hidden = false; $('progText').textContent = t; const pc = Math.round(Math.min(1, part) * 100); $('progPc').textContent = pc + '%'; $('progBar').firstElementChild.style.width = pc + '%'; $('progBar').setAttribute('aria-valuenow', pc); }
 let turn = Promise.resolve();
@@ -455,7 +444,7 @@ function drawReport() {
   if (g.blank) { box.innerHTML = ''; return; }
   const lv = store.get('nodes', 500000), again = `<div class="run" style="margin-top:16px"><select id="level" aria-label="How hard the engine looks">${Object.entries(LEVELS).map(([v, t]) => `<option value="${v}"${+v === lv ? ' selected' : ''}>${t} check</option>`).join('')}</select><button id="again"${S.busy ? ' disabled' : ''}>${o ? 'Review again' : 'Review this game'}</button>${g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">See it on chess.com</a>` : ''}</div>
     ${o ? `<p class="by">Reviewed with ${ENGINES[S.eng].name}, ${ENGINES[S.eng].kind}.</p>` : ''}
-    ${canFull ? `<label class="full"><input type="checkbox" id="full"${engineNow() === FULL_ID ? ' checked' : ''}${loading ? ' disabled' : ''}><span><b>Full strength</b><br>Uses the full Stockfish 19. Better judgement, but slower, and it needs a ${mb(FULL.size)} MB file, once.</span></label>` : ''}`;
+    ${canFull ? `<label class="full"><input type="checkbox" id="full"${engineNow() === FULL_ID ? ' checked' : ''}${loading ? ' disabled' : ''}><span><b>Full strength</b><br>Uses the full Stockfish 19. Stronger and a bit stricter, but slower. It needs a ${mb(FULL.size)} MB file, once.</span></label>` : ''}`;
   const m = mine(g), order = m === 'b' ? ['b', 'w'] : ['w', 'b'], name = c => c === m ? 'You' : g[c === 'w' ? 'white' : 'black'].name;
   const moves = `<h2 style="margin-top:20px">Moves</h2><div id="moves">${g.moves.map((mv, i) => (mv.color === 'w' || !i ? `<span>${parseInt(num(i))}</span>` + (mv.color === 'b' ? '<span></span>' : '') : '') + `<button data-p="${i + 1}">${o ? mark(o.moves[i].label) : ''}${esc(mv.san)}</button>`).join('')}</div>`;
   if (!o) { box.innerHTML = moves + again; return wire(); }

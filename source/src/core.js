@@ -13,8 +13,8 @@ const LABELS = {
 // Engines the page knows. Files are in engines/ID.js and engines/ID.wasm; reviews remember which one made them.
 const LIGHT = '19-lite';
 const ENGINES = {
-  '19-lite': { name: 'Stockfish 19', kind: 'light', scale: 2.11 },
-  '19-full': { name: 'Stockfish 19', kind: 'full strength', scale: 2.11 }
+  '19-lite': { name: 'Stockfish 19', kind: 'light', scale: 2.2 },
+  '19-full': { name: 'Stockfish 19', kind: 'full strength', scale: 2.03 }
 };
 const BAD = ['inaccuracy', 'mistake', 'miss', 'blunder'];
 
@@ -164,6 +164,8 @@ class Engine {
   // Best two lines, scores seen from White's side
   async look(fen, nodes) {
     const lines = [], side = fen.split(' ')[1] === 'w' ? 1 : -1;
+    this.w.postMessage('ucinewgame'); // forget the last position, so the same game always gets the same review
+    await this.wait('isready', 'readyok');
     this.w.postMessage('position fen ' + fen);
     await this.wait('go nodes ' + nodes, 'bestmove', l => {
       const m = /^info depth (\d+) .*?multipv (\d+) score (cp|mate) (-?\d+)(?! \w*bound).* pv (.+)$/.exec(l);
@@ -278,8 +280,8 @@ function pointOf(fen, x) {
   if (m.promotion) return 'making a new ' + NAME[m.promotion];
   if (m.captured && m.captured !== 'p') return 'taking the ' + NAME[m.captured];
   const hits = forkTargets(x.fen, m.to, by).filter(t => t !== 'k');
-  if (hits.length > 1) return 'attacking the ' + NAME[hits[0]] + ' and the ' + NAME[hits[1]];
-  if (hits.length) return 'attacking the ' + NAME[hits[0]];
+  if (hits.length > 1) return (/\+$/.test(x.san) ? 'with check, and ' : '') + 'attacking the ' + NAME[hits[0]] + ' and the ' + NAME[hits[1]];
+  if (hits.length) return (/\+$/.test(x.san) ? 'with check, and ' : '') + 'attacking the ' + NAME[hits[0]];
   if (m.piece !== 'k' && m.piece !== 'p' && !m.captured) {
     const at = c.attackers(m.from, other(by)).map(q => c.get(q).type);
     if (at.length && (!c.attackers(m.from, by).length || at.some(t => VAL[t] < VAL[m.piece] && t !== 'k')) && !d.attackers(m.to, other(by)).length) return 'moving the ' + NAME[m.piece] + ' out of danger';
@@ -330,8 +332,8 @@ function judge(g, lines, me, engine = LIGHT) {
         if (sac) { r.label = 'brilliant'; r.sac = sac; }
       }
       if (r.label === 'best' && legal > 2 && !mateNow && !recapture && second && before - alt >= 10 && before >= 45) {
-        // taking something that was simply left hanging is good, not great
-        const free = mv.captured && (() => { const k = new Chess(g.fens[i]); return !k.attackers(mv.to, other(mv.color)).length || VAL[mv.captured] > VAL[mv.piece]; })();
+        // picking up a piece that was simply left hanging is good, not great. A pawn is never the whole point of such a move.
+        const free = mv.captured && mv.captured !== 'p' && (() => { const k = new Chess(g.fens[i]); return !k.attackers(mv.to, other(mv.color)).length || VAL[mv.captured] > VAL[mv.piece]; })();
         if (!free) r.label = 'great';
       }
     }
